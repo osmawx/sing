@@ -73,8 +73,15 @@ stop_sing_box() {
   rm -f "$PID_FILE"
 }
 
-# Запускает .app-приложение (Electron/Chromium) с флагом --proxy-server:
-# Chromium игнорирует HTTPS_PROXY, а proxychains ломает его сетевой процесс.
+# Передаёт локальный прокси клиентам, которые читают переменные окружения.
+export_proxy_environment() {
+  export HTTP_PROXY="http://127.0.0.1:$SOCKS_PORT" HTTPS_PROXY="http://127.0.0.1:$SOCKS_PORT"
+  export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY"
+  export ALL_PROXY="socks5h://127.0.0.1:$SOCKS_PORT" all_proxy="socks5h://127.0.0.1:$SOCKS_PORT"
+  export NO_PROXY="localhost,127.0.0.1,::1" no_proxy="localhost,127.0.0.1,::1"
+}
+
+# Запускает Chromium с --proxy-server, а дочерним процессам передаёт переменные прокси.
 # Уже открытый экземпляр нужно закрыть, иначе запуск передастся ему без прокси.
 launch_app() {
   local app_argument="$1" app_name app_path executable_name
@@ -97,8 +104,9 @@ launch_app() {
     echo "sing: $app_name уже запущен — закрой его (Cmd+Q) и повтори" >&2
     exit 1
   fi
+  export_proxy_environment
   nohup "$app_path/Contents/MacOS/$executable_name" \
-    --proxy-server="http://127.0.0.1:$SOCKS_PORT" \
+    --proxy-server="$HTTP_PROXY" \
     --proxy-bypass-list="localhost;127.0.0.1;::1" "$@" >/dev/null 2>&1 &
   echo "sing: $app_name запущен через прокси"
 }
@@ -176,10 +184,7 @@ case "${1:-}" in
     # Статические/самодостаточные бинарники (Go, Bun, Node SEA — например claude, gh)
     # proxychains не перехватывает, им прокси передаётся через переменные окружения;
     # sing-box слушает mixed-инбаунд (HTTP + SOCKS5) на одном порту.
-    export HTTP_PROXY="http://127.0.0.1:$SOCKS_PORT" HTTPS_PROXY="http://127.0.0.1:$SOCKS_PORT"
-    export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY"
-    export ALL_PROXY="socks5h://127.0.0.1:$SOCKS_PORT" all_proxy="socks5h://127.0.0.1:$SOCKS_PORT"
-    export NO_PROXY="localhost,127.0.0.1,::1" no_proxy="localhost,127.0.0.1,::1"
+    export_proxy_environment
     exec proxychains4 -q -f "$PROXYCHAINS_CONFIG" "$@"
     ;;
 esac
