@@ -8,7 +8,7 @@ Run a single app or command through a proxy or VPN key (BlancVPN subscription, V
 `sing` starts a local [sing-box](https://sing-box.sagernet.org) instance with a mixed HTTP + SOCKS5 inbound on `127.0.0.1:1080`, then launches the target through it:
 
 - CLI commands go through `proxychains4` plus `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` env vars (static Go/Bun/Node binaries ignore proxychains, so they use the env vars).
-- GUI Electron/Chromium apps are started with `--proxy-server`, because Chromium ignores proxy env vars and breaks under proxychains.
+- GUI Electron/Chromium apps use `--proxy-server` for Chromium networking. They also inherit proxy environment variables for subprocesses such as the Codex backend in ChatGPT.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ sing select Amsterdam
 
 ```
 sing <command> [args]          run a command through the proxy
-sing app <Name.app>            run a GUI/Electron app (Claude, Slack, Chrome…)
+sing app <Name.app>            run a GUI/Electron app (ChatGPT, Claude, Slack, Chrome…)
 sing stop                      stop sing-box
 sing status                    route to server, SOCKS state, external IP
 sing select                    list servers (subscription + custom), * = current
