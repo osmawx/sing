@@ -718,13 +718,15 @@ def add_custom_proxies(arguments):
             detected_code = lookup_country_code(link_server_host(link))
             if detected_code:
                 link = link_with_flag(link, detected_code)
-        if link_name(link) in existing_names:
-            sys.exit(f"sing: «{link_name(link)}» уже есть — задай другое имя")
+        proxy_name = link_name(link)
+        if proxy_name in existing_names:
+            sys.exit("sing: прокси с таким именем уже есть — задай другое имя")
         custom_links.append(link)
-        existing_names.add(link_name(link))
-        print(f"добавлен: {link_name(link)}")
+        existing_names.add(proxy_name)
     write_custom_links(custom_links)
-    print("выбрать: sing select <имя>")
+    # Имя из ссылки может содержать секрет, поэтому выводим только число прокси.
+    print(f"добавлено прокси: {len(new_links)}")
+    print("список: sing select, выбрать: sing select <имя>")
 
 
 def set_custom_proxy_flag(arguments):
