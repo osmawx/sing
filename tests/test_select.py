@@ -392,7 +392,7 @@ class CommandsTest(IsolatedConfigTestCase):
         return stdout.getvalue()
 
     def test_add_list_select_remove(self):
-        self.assertIn("добавлен: Node", self.run_main("add", "trojan://a@h.example", "Node"))
+        self.assertIn("добавлено прокси: 1", self.run_main("add", "trojan://a@h.example", "Node"))
         self.assertIn("  Node", self.run_main())
         self.assertIn("выбран: Node", self.run_main("node"))
         self.assertIn("* Node", self.run_main())
@@ -402,7 +402,8 @@ class CommandsTest(IsolatedConfigTestCase):
     def test_add_detects_flag_from_server_country(self):
         self.lookup_country_code.return_value = "GB"
 
-        self.assertIn("добавлен: 🇬🇧 Node", self.run_main("add", "trojan://a@h.example", "Node"))
+        self.run_main("add", "trojan://a@h.example", "Node")
+        self.assertEqual(sing_select.link_name(sing_select.read_custom_links()[0]), "🇬🇧 Node")
 
     def test_add_keeps_existing_flag(self):
         self.lookup_country_code.return_value = "GB"
@@ -437,6 +438,16 @@ class CommandsTest(IsolatedConfigTestCase):
         with self.assertRaises(SystemExit):
             self.run_main("add", "trojan://b@h2.example#Node")
 
+    def test_add_does_not_log_names_from_links(self):
+        """Keep link-derived labels out of success and duplicate messages."""
+        link = "socks5://example.test:1080:fake-login:fake-password#fake-password"
+        output = self.run_main("add", link)
+        self.assertIn("добавлено прокси: 1", output)
+        self.assertNotIn("fake-password", output)
+        with self.assertRaises(SystemExit) as error:
+            self.run_main("add", link)
+        self.assertNotIn("fake-password", str(error.exception))
+
     def test_add_invalid_link_exits(self):
         with self.assertRaises(SystemExit):
             self.run_main("add", "openvpn://h.example")
@@ -444,7 +455,8 @@ class CommandsTest(IsolatedConfigTestCase):
     def test_add_wireguard_conf_file(self):
         conf_path = self.config_dir / "office.conf"
         conf_path.write_text(WireguardConfTest.CONF_TEXT)
-        self.assertIn("добавлен: office", self.run_main("add", str(conf_path)))
+        self.run_main("add", str(conf_path))
+        self.assertEqual(sing_select.link_name(sing_select.read_custom_links()[0]), "office")
 
     def test_unknown_server_exits(self):
         with self.assertRaises(SystemExit):
